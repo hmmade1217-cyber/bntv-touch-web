@@ -81,11 +81,35 @@ function mount(host,opts){
       setTimeout(()=>{fx.remove();if(pending){const p=pending;pending=null;set(p)}},720)},250);
     return true;
   }
-  function step(d){if(!open)return;const n=open.i+d,cs=cards();if(n<0||n>=cs.length)return;const sc=st.querySelector('.scene');sc&&sc.classList.remove('on');
-    const o=open;setTimeout(()=>{sc&&sc.remove();if(open!==o)return;o.i=n;o.fx.style.background=bgOf(cs[n]);setTimeout(()=>{if(open===o)showScene(n)},200)},300)}
+  /* transitions between open cards — rotate: arch wipe, grid squares, cinematic push */
+  let trN=0,busy=false;
+  const EASE='cubic-bezier(.7,0,.3,1)';
+  function step(d){
+    if(!open||busy)return;const n=open.i+d,cs=cards();if(n<0||n>=cs.length)return;
+    busy=true;const o=open,old=st.querySelector('.scene'),kind=['arch','grid','push'][trN++%3];const dir=d>0?1:-1;
+    const swap=()=>{if(open!==o){busy=false;return null}old&&old.remove();o.i=n;o.fx.style.background=bgOf(cs[n]);return showScene(n,true)};
+    const done=()=>{busy=false};
+    if(kind==='push'){
+      if(old)old.animate([{transform:'none',opacity:1,filter:'blur(0px)'},{transform:`translateX(${dir*620}px) scale(.9)`,opacity:0,filter:'blur(14px)'}],{duration:520,easing:EASE,fill:'forwards'});
+      setTimeout(()=>{const sc=swap();if(sc){sc.animate([{transform:`translateX(${-dir*520}px) scale(1.05)`,opacity:0},{transform:'none',opacity:1}],{duration:760,easing:'cubic-bezier(.2,.8,.2,1)'})}setTimeout(done,500)},420);return}
+    if(kind==='arch'){
+      const tr=document.createElement('div');tr.className='tr-arch';tr.innerHTML='<i class="a1"></i><i class="a2"></i><i class="a3"></i>';
+      if(dir<0){tr.style.transform='rotate(180deg)';tr.classList.add('rev')}st.appendChild(tr);
+      const D=1300,travel=1080+3400;
+      [['.a1',0],['.a2',70],['.a3',140]].forEach(([q,dl])=>tr.querySelector(q).animate([{transform:'translateY(0)'},{transform:`translateY(${-travel}px)`}],{duration:D,delay:dl,easing:EASE,fill:'both'}));
+      setTimeout(swap,D*0.5+140);setTimeout(()=>{tr.remove();done()},D+200);return}
+    /* grid squares (identity grid, arch-topped) */
+    const tr=document.createElement('div');tr.className='tr-grid';const S=160,cols=12,rows=7;const pal=['#FE2132','#FE2132','#FE2132','#2B111B','#FE2132','#00B6D3','#FE2132','#2B111B','#FF6038','#FE2132','#EBECDC','#FE2132'];
+    let h='';for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)h+=`<i style="left:${c*S}px;top:${r*S}px;background:${pal[(r*5+c*7)%pal.length]}" data-o="${(dir>0?c:cols-1-c)+r*.6}"></i>`;
+    tr.innerHTML=h;st.appendChild(tr);const sq=[...tr.children],step1=38,dur=340,maxO=cols-1+(rows-1)*.6;
+    sq.forEach(e=>e.animate([{transform:'scale(0) rotate(-12deg)',borderRadius:'50%'},{transform:'scale(1.02)',borderRadius:'80px 80px 0 0'}],{duration:dur,delay:+e.dataset.o*step1,easing:'cubic-bezier(.3,.7,.2,1)',fill:'both'}));
+    const t1=maxO*step1+dur;
+    setTimeout(()=>{swap();sq.forEach(e=>e.animate([{transform:'scale(1.02)',opacity:1},{transform:'scale(0) rotate(12deg)',opacity:1}],{duration:dur,delay:+e.dataset.o*step1,easing:'cubic-bezier(.7,0,.8,.3)',fill:'both'}));
+      setTimeout(()=>{tr.remove();done()},t1+40)},t1+60);
+  }
   function ctl(i){const n=cards().length;
     return `<div class="ctl"><button class="cb x" data-a="close">✕</button><button class="cb" data-a="prev" ${i===0?'style="opacity:.3"':''}>›</button><div class="cnt">${i+1} / ${n}</div><button class="cb" data-a="next" ${i===n-1?'style="opacity:.3"':''}>‹</button></div><div class="slogo"></div>`}
-  function showScene(i){
+  function showScene(i,instant){
     const c=cards()[i];const sc=document.createElement('div');sc.className='scene s-'+(c.type==='comments'?'com':c.type);
     if(c.type==='news'){const k=col(c.color),dark=k===C.cr;
       sc.innerHTML=`<div class="arcline"></div>${c.img?`<div class="im"><div style="background-image:url('${c.img}')"></div></div>`:`<div class="im" style="background:${k}">${PAT.replace('<svg','<svg style="position:absolute;inset:0;width:100%;height:100%"')}</div>`}
@@ -101,7 +125,7 @@ function mount(host,opts){
       sc.innerHTML=`<div class="head"><span class="tag" style="--c:${C.cy}">${esc(c.tag||'الخريطة')}</span><h2>${esc(c.title)}</h2></div><div class="mw"><div class="mi">${mapSVG(c,false)}${pins.map((p,j)=>`<div class="mpin" data-p="${j}" style="left:${p.x*100}%;top:${p.y*100}%;--c:${col(p.color)}"><span class="r"></span><span class="m"></span>${p.n?`<span class="n">${esc(p.n)}</span>`:''}<span class="hit"></span></div>`).join('')}</div></div><div class="mcard"></div>`}
     if(c.type==='comments'){
       sc.innerHTML=`<div class="post">${c.img?`<div class="pi" style="background-image:url('${c.img}')"></div>`:`<div class="pi" style="position:relative;background:${C.red}">${PAT.replace('<svg','<svg style="position:absolute;inset:0;width:100%;height:100%"')}</div>`}<div class="pt"><div class="pg"><i></i>${esc(c.page||'تلفزيون بنغازي')}</div><h2>${esc(c.post||'')}</h2></div></div><div class="lh">${esc(c.title)}</div><div class="list"></div>${(c.comments||[]).length?'<div class="hint">المس الشاشة لإظهار التعليق التالي</div>':''}`}
-    sc.innerHTML+=ctl(i);st.appendChild(sc);requestAnimationFrame(()=>sc.classList.add('on'));
+    sc.innerHTML+=ctl(i);if(instant){sc.style.transition='none';sc.classList.add('on')}st.appendChild(sc);if(!instant)requestAnimationFrame(()=>sc.classList.add('on'));
     if(sc._count)sc._count();
     if(c.type==='map'){const M=window.LIBYA_MAP,mw=sc.querySelector('.mw'),mi=sc.querySelector('.mi');const W=mw.clientWidth,H=mw.clientHeight,ar=M.w/M.h;let w=W,h=w/ar;if(h>H){h=H;w=h*ar}
       Object.assign(mi.style,{width:w+'px',height:h+'px',left:(W-w)/2+'px',top:(H-h)/2+'px'});
@@ -112,6 +136,7 @@ function mount(host,opts){
       sc.querySelector('.list').insertAdjacentHTML('beforeend',`<div class="cm"><span class="av" style="background:${cs[sc._k%4]}">${esc((m.n||'م').trim()[0])}</span><div><div class="bb"><b>${esc(m.n||'متابع')}</b><p>${esc(m.t)}</p></div><span class="lk">${+m.l?`👍 ${fmt(m.l)} · `:''}أعجبني · رد</span></div></div>`);
       sc._k++;const l=sc.querySelector('.list');const tot=()=>[...l.children].reduce((a,x)=>a+x.offsetHeight+26,0);while(tot()>l.clientHeight&&l.children.length>1)l.firstElementChild.remove();
       if(sc._k>=cm.length){const h=sc.querySelector('.hint');h&&h.remove()}return true}}
+    return sc;
   }
   /* input */
   let x0=0,y0=0;

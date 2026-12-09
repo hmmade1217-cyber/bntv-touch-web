@@ -171,3 +171,14 @@ LAYOUT: fixed 1920×1080 stage scaled to the screen; controls on the presenter's
 .s-news.noimg .txt{width:1300px}
 .wl.hold{animation:none;transform:scale(.92);transition:transform .3s}
 .s-com .list{overflow:hidden}
+
+/* transitions */
+.tr-arch{position:absolute;inset:0;z-index:60;pointer-events:none;overflow:hidden}
+.tr-arch i{position:absolute;left:-40px;top:1080px;width:2000px;height:3400px;border-radius:1000px 1000px 0 0}
+.tr-arch .a1{background:#EBECDC}
+.tr-arch .a2{background:#FE2132}
+.tr-arch .a3{background:#2B111B}
+.tr-arch .a3::after{content:"";position:absolute;left:50%;top:1500px;width:220px;height:275px;transform:translateX(-50%);background:#EBECDC;-webkit-mask:url(img/logo.png) center/contain no-repeat;mask:url(img/logo.png) center/contain no-repeat}
+.tr-grid{position:absolute;inset:0;z-index:60;pointer-events:none;overflow:hidden}
+.tr-grid i{position:absolute;width:162px;height:162px}
+.tr-arch.rev .a3::after{transform:translateX(-50%) rotate(180deg)}
