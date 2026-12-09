@@ -157,8 +157,8 @@ LAYOUT: fixed 1920×1080 stage scaled to the screen; controls on the presenter's
 .cm .bb b{display:block;font-weight:700;font-size:26px}
 .cm .bb p{font-size:34px;line-height:1.55}
 .cm .lk{display:inline-flex;gap:8px;align-items:center;margin-top:6px;font-size:22px;color:#7a6a70;font-weight:600}
-.hint{position:absolute;bottom:52px;font-size:22px;color:rgba(43,17,27,.5);font-weight:500}
-.side-right .hint{right:200px}.side-left .hint{left:200px}
+.bnw .hint{position:absolute;bottom:52px;font-size:22px;color:rgba(43,17,27,.5);font-weight:500}
+.bnw.side-right .hint{right:200px}.bnw.side-left .hint{left:200px}
 
 
 
