@@ -102,7 +102,7 @@ function renderLogin(){if(prev){prev.destroy();prev=null}
   app.innerHTML=`<div class="login"><div class="box"><div class="mk"></div><h2 style="font-size:22px">موقع تحرير الشاشة</h2><p class="hint">تلفزيون بنغازي — BNTV Touch</p>
     ${Cloud.on?`<label class="f">كلمة مرور الفريق<input type="password" id="pw" autocomplete="current-password"></label><button class="btn pri" data-a="login">دخول</button><p class="hint" id="lerr"></p>`:`<p class="hint">لم يُضبط الاتصال بـ Firebase بعد.</p>`}</div></div>`;
   const pw=$('#pw');pw&&pw.addEventListener('keydown',e=>{if(e.key==='Enter')login()})}
-async function login(){const pw=$('#pw').value;if(!pw)return;$('#lerr').textContent='⏳ جارٍ الدخول…';try{await Cloud.auth.signInWithEmailAndPassword(CFG.teamEmail,pw)}catch(e){$('#lerr').textContent='كلمة المرور غير صحيحة أو لا يوجد اتصال.'}}
+async function login(){const pw=$('#pw').value;if(!pw)return;$('#lerr').textContent='⏳ جارٍ الدخول…';try{await Cloud.auth.signInWithEmailAndPassword(CFG.teamEmail,pw)}catch(e){const c=String(e&&e.code||'');$('#lerr').textContent=/wrong-password|invalid-credential|invalid-login|user-not-found/.test(c)?'كلمة المرور غير صحيحة.':/network/.test(c)?'لا يوجد اتصال بالإنترنت.':/too-many/.test(c)?'محاولات كثيرة — انتظر دقائق ثم حاول.':/user-disabled/.test(c)?'هذا الحساب موقوف — حدّث الصفحة (Ctrl+F5).':'تعذّر الدخول: '+c}}
 /* map pin editing */
 function bindMaps(){document.querySelectorAll('.mapb').forEach(mb=>{const i=+mb.dataset.map;const c=EP().cards[i];let drag=null,moved=false,x0,y0;
   mb.addEventListener('pointerdown',e=>{const p=e.target.closest('.pn');x0=e.clientX;y0=e.clientY;moved=false;drag=p?+p.dataset.pin:-1;if(p){mb.setPointerCapture(e.pointerId);e.preventDefault()}});
