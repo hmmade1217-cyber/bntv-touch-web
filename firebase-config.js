@@ -7,5 +7,5 @@ window.BNTV_FIREBASE = {
   storageBucket: "bntvtotch.firebasestorage.app",
   messagingSenderId: "563018637907",
   appId: "1:563018637907:web:dfcff1e7a634e3c50e9ca6",
-  teamEmail: "touch@bntvly.com"
+  teamEmail: "team@bntvly.com"
 };
