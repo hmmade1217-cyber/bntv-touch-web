@@ -67,17 +67,18 @@ function mount(host,opts){
   /* open / close */
   function rect(el){const r=el.getBoundingClientRect(),s=st.getBoundingClientRect(),k=s.width/1920;return {l:(r.left-s.left)/k,t:(r.top-s.top)/k,w:r.width/k,h:r.height/k}}
   const bgOf=c=>c.type==='number'?C.red:c.type==='comments'?C.cr:c.type==='map'?'#1a0910':C.bg;
+  const tf=r=>`translate(${r.l}px,${r.t}px) scale(${r.w/1920},${r.h/1080})`;
   function openCard(i){
     const c=cards()[i],tile=st.querySelector(`.tile[data-i="${i}"]`);if(!c||!tile)return;
     const r=rect(tile);const fx=document.createElement('div');fx.className='fx';
-    Object.assign(fx.style,{left:r.l+'px',top:r.t+'px',width:r.w+'px',height:r.h+'px',background:bgOf(c),borderRadius:getComputedStyle(tile).borderRadius});
-    st.appendChild(fx);requestAnimationFrame(()=>requestAnimationFrame(()=>Object.assign(fx.style,{left:'0px',top:'0px',width:'1920px',height:'1080px',borderRadius:'0px'})));
+    fx.style.background=bgOf(c);fx.style.transition='none';fx.style.transform=tf(r);
+    st.appendChild(fx);fx.offsetWidth;fx.style.transition='';requestAnimationFrame(()=>{fx.style.transform='none'});
     open={i,fx};setTimeout(()=>{if(open&&open.fx===fx)showScene(i)},520);
   }
   function close(){
     if(!open)return false;const {i,fx}=open;open=null;const sc=st.querySelector('.scene');sc&&sc.classList.remove('on');
     const tile=st.querySelector(`.tile[data-i="${i}"]`);
-    setTimeout(()=>{sc&&sc.remove();if(tile){const r=rect(tile);Object.assign(fx.style,{left:r.l+'px',top:r.t+'px',width:r.w+'px',height:r.h+'px',borderRadius:getComputedStyle(tile).borderRadius})}else fx.style.opacity=0;
+    setTimeout(()=>{sc&&sc.remove();if(tile){fx.style.transform=tf(rect(tile));setTimeout(()=>fx.style.opacity=0,450)}else fx.style.opacity=0;
       setTimeout(()=>{fx.remove();if(pending){const p=pending;pending=null;set(p)}},720)},250);
     return true;
   }
@@ -90,21 +91,21 @@ function mount(host,opts){
     const swap=()=>{if(open!==o){busy=false;return null}old&&old.remove();o.i=n;o.fx.style.background=bgOf(cs[n]);return showScene(n,true)};
     const done=()=>{busy=false};
     if(kind==='push'){
-      if(old)old.animate([{transform:'none',opacity:1,filter:'blur(0px)'},{transform:`translateX(${dir*620}px) scale(.9)`,opacity:0,filter:'blur(14px)'}],{duration:520,easing:EASE,fill:'forwards'});
-      setTimeout(()=>{const sc=swap();if(sc){sc.animate([{transform:`translateX(${-dir*520}px) scale(1.05)`,opacity:0},{transform:'none',opacity:1}],{duration:760,easing:'cubic-bezier(.2,.8,.2,1)'})}setTimeout(done,500)},420);return}
+      if(old)old.animate([{transform:'none',opacity:1},{transform:`translate3d(${dir*620}px,0,0) scale(.9)`,opacity:0}],{duration:480,easing:EASE,fill:'forwards'});
+      setTimeout(()=>{const sc=swap();if(sc){sc.animate([{transform:`translate3d(${-dir*520}px,0,0) scale(1.05)`,opacity:0},{transform:'none',opacity:1}],{duration:680,easing:'cubic-bezier(.2,.8,.2,1)'})}setTimeout(done,500)},420);return}
     if(kind==='arch'){
-      const tr=document.createElement('div');tr.className='tr-arch';tr.innerHTML='<i class="a1"></i><i class="a2"></i><i class="a3"></i>';
+      const tr=document.createElement('div');tr.className='tr-arch';tr.innerHTML='<i class="a2"></i><i class="a3"></i>';
       if(dir<0){tr.style.transform='rotate(180deg)';tr.classList.add('rev')}st.appendChild(tr);
-      const D=1300,travel=1080+3400;
-      [['.a1',0],['.a2',70],['.a3',140]].forEach(([q,dl])=>tr.querySelector(q).animate([{transform:'translateY(0)'},{transform:`translateY(${-travel}px)`}],{duration:D,delay:dl,easing:EASE,fill:'both'}));
-      setTimeout(swap,D*0.5+140);setTimeout(()=>{tr.remove();done()},D+200);return}
+      const D=1200,travel=1080+2600;
+      [['.a2',0],['.a3',90]].forEach(([q,dl])=>tr.querySelector(q).animate([{transform:'translate3d(0,0,0)'},{transform:`translate3d(0,${-travel}px,0)`}],{duration:D,delay:dl,easing:'cubic-bezier(.65,0,.35,1)',fill:'both'}));
+      setTimeout(swap,750);setTimeout(()=>{tr.remove();done()},D+150);return}
     /* grid squares (identity grid, arch-topped) */
-    const tr=document.createElement('div');tr.className='tr-grid';const S=160,cols=12,rows=7;const pal=['#FE2132','#FE2132','#FE2132','#2B111B','#FE2132','#00B6D3','#FE2132','#2B111B','#FF6038','#FE2132','#EBECDC','#FE2132'];
-    let h='';for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)h+=`<i style="left:${c*S}px;top:${r*S}px;background:${pal[(r*5+c*7)%pal.length]}" data-o="${(dir>0?c:cols-1-c)+r*.6}"></i>`;
-    tr.innerHTML=h;st.appendChild(tr);const sq=[...tr.children],step1=38,dur=340,maxO=cols-1+(rows-1)*.6;
-    sq.forEach(e=>e.animate([{transform:'scale(0) rotate(-12deg)',borderRadius:'50%'},{transform:'scale(1.02)',borderRadius:'80px 80px 0 0'}],{duration:dur,delay:+e.dataset.o*step1,easing:'cubic-bezier(.3,.7,.2,1)',fill:'both'}));
+    const tr=document.createElement('div');tr.className='tr-grid';const S=320,cols=6,rows=3;const pal=['#FE2132','#FE2132','#FE2132','#2B111B','#FE2132','#00B6D3','#FE2132','#2B111B','#FF6038','#FE2132','#EBECDC','#FE2132'];
+    let h='';for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)h+=`<i style="left:${c*S}px;top:${r*360}px;background:${pal[(r*5+c*7)%pal.length]}" data-o="${(dir>0?c:cols-1-c)+r*.6}"></i>`;
+    tr.innerHTML=h;st.appendChild(tr);const sq=[...tr.children],step1=70,dur=360,maxO=cols-1+(rows-1)*.6;
+    sq.forEach(e=>{e.style.transformOrigin='50% 100%'});sq.forEach(e=>e.animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:dur,delay:+e.dataset.o*step1,easing:'cubic-bezier(.3,.7,.2,1)',fill:'both'}));
     const t1=maxO*step1+dur;
-    setTimeout(()=>{swap();sq.forEach(e=>e.animate([{transform:'scale(1.02)',opacity:1},{transform:'scale(0) rotate(12deg)',opacity:1}],{duration:dur,delay:+e.dataset.o*step1,easing:'cubic-bezier(.7,0,.8,.3)',fill:'both'}));
+    setTimeout(()=>{swap();sq.forEach(e=>{e.style.transformOrigin='50% 0%'});sq.forEach(e=>e.animate([{transform:'scaleY(1)'},{transform:'scaleY(0)'}],{duration:dur,delay:+e.dataset.o*step1,easing:'cubic-bezier(.7,0,.8,.3)',fill:'both'}));
       setTimeout(()=>{tr.remove();done()},t1+40)},t1+60);
   }
   function ctl(i){const n=cards().length;
