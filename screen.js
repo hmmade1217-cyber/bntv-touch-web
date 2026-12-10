@@ -23,7 +23,7 @@ async function apply(d,manual){
   try{conn='⏳ جارٍ تنزيل الحلقة المنشورة…';
     const ep=await Cloud.fromCloud(JSON.parse(d.json));
     state={version:d.version,name:d.name||'',ep,at:d.version};await KV.set('published',state);
-    wall.set(ep);conn='✓ متصل بموقع التحرير';toast('📡 وصلت حلقة جديدة: '+(d.name||''))}
+    wall.set(ep);conn='✓ متصل بموقع التحرير'}
   catch(err){conn='⚠ تعذّر تنزيل الحلقة';if(manual)toast('تعذّر التنزيل — تحقق من الإنترنت')}}
 async function pull(manual){if(!Cloud.on)return manual&&toast('لم يُضبط الاتصال بموقع التحرير بعد');
   try{const sn=await Cloud.db.collection('screen').doc('current').get();await apply(sn.exists?sn.data():null,manual)}catch(e){manual&&toast('لا يوجد اتصال بالإنترنت')}}
@@ -32,7 +32,11 @@ if(Cloud.init(false)){conn='⏳ جارٍ الاتصال…';
 /* Android back button: close an open card; on the wall, press twice to exit */
 let bt=0;
 function onBack(){if($('#status').classList.contains('on'))return $('#status').classList.remove('on');if(wall.close())return;
-  const n=Date.now();if(n-bt<2000){const A=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;A&&A.exitApp&&A.exitApp();return}bt=n;toast('اضغط رجوع مرة أخرى للخروج')}
+  const n=Date.now();if(n-bt<2000){const A=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;A&&A.exitApp&&A.exitApp();return}bt=n}
 try{const A=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(A&&A.addListener)A.addListener('backButton',onBack)}catch(e){}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')wall.close();if(e.key==='ArrowLeft')wall.step(1);if(e.key==='ArrowRight')wall.step(-1)});
+/* keyboard & presentation clickers: Space / PageDown / → in RTL = next ; Shift+Space / PageUp = previous ; Esc = back to wall */
+document.addEventListener('keydown',e=>{if($('#status').classList.contains('on'))return;const k=e.key;
+  if(k===' '||k==='Spacebar'||k==='PageDown'||k==='ArrowLeft'||k==='ArrowDown'||k==='Enter'){e.preventDefault();if(e.shiftKey)wall.prev();else wall.next();return}
+  if(k==='PageUp'||k==='ArrowRight'||k==='ArrowUp'||k==='Backspace'){e.preventDefault();wall.prev();return}
+  if(k==='Escape'){e.preventDefault();wall.close()}});
 })();

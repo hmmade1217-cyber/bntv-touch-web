@@ -56,7 +56,7 @@ function mount(host,opts){
   function renderWall(){
     const cs=cards(),w=$('#wall');w.classList.remove('in');
     if(!cs.length){w.innerHTML='';$('.wl').style.display='none';
-      const e=st.querySelector('.empty')||Object.assign(document.createElement('div'),{className:'empty'});e.innerHTML=`<div class="logo"></div><p>${esc(opts.emptyText||'بانتظار النشر من موقع التحرير')}</p>`;st.appendChild(e);return}
+      const e=st.querySelector('.empty')||Object.assign(document.createElement('div'),{className:'empty'});e.innerHTML=`<div class="logo"></div>${opts.emptyText?`<p>${esc(opts.emptyText)}</p>`:''}`;st.appendChild(e);return}
     const e=st.querySelector('.empty');e&&e.remove();$('.wl').style.display='';
     const tpl=T[cs.length];let i=0,html='',n=0;
     for(const s of tpl){if(s[4]==='P'){html+=`<div class="tile pat" style="grid-column:${s[0]}/span ${s[1]};grid-row:${s[2]}/span ${s[3]};--d:${n}">${PAT}</div>`}else{html+=tileHTML(cs[i],i,s,n);i++}n++}
@@ -125,7 +125,7 @@ function mount(host,opts){
     if(c.type==='map'){const pins=c.pins||[];
       sc.innerHTML=`<div class="head"><span class="tag" style="--c:${C.cy}">${esc(c.tag||'الخريطة')}</span><h2>${esc(c.title)}</h2></div><div class="mw"><div class="mi">${mapSVG(c,false)}${pins.map((p,j)=>`<div class="mpin" data-p="${j}" style="left:${p.x*100}%;top:${p.y*100}%;--c:${col(p.color)}"><span class="r"></span><span class="m"></span>${p.n?`<span class="n">${esc(p.n)}</span>`:''}<span class="hit"></span></div>`).join('')}</div></div><div class="mcard"></div>`}
     if(c.type==='comments'){
-      sc.innerHTML=`<div class="post">${c.img?`<div class="pi" style="background-image:url('${c.img}')"></div>`:`<div class="pi" style="position:relative;background:${C.red}">${PAT.replace('<svg','<svg style="position:absolute;inset:0;width:100%;height:100%"')}</div>`}<div class="pt"><div class="pg"><i></i>${esc(c.page||'تلفزيون بنغازي')}</div><h2>${esc(c.post||'')}</h2></div></div><div class="lh">${esc(c.title)}</div><div class="list"></div>${(c.comments||[]).length?'<div class="hint">المس الشاشة لإظهار التعليق التالي</div>':''}`}
+      sc.innerHTML=`<div class="post">${c.img?`<div class="pi" style="background-image:url('${c.img}')"></div>`:`<div class="pi" style="position:relative;background:${C.red}">${PAT.replace('<svg','<svg style="position:absolute;inset:0;width:100%;height:100%"')}</div>`}<div class="pt"><div class="pg"><i></i>${esc(c.page||'تلفزيون بنغازي')}</div><h2>${esc(c.post||'')}</h2></div></div><div class="lh">${esc(c.title)}</div><div class="list"></div>`}
     sc.innerHTML+=ctl(i);if(instant){sc.style.transition='none';sc.classList.add('on')}st.appendChild(sc);if(!instant)requestAnimationFrame(()=>sc.classList.add('on'));
     if(sc._count)sc._count();
     if(c.type==='map'){const M=window.LIBYA_MAP,mw=sc.querySelector('.mw'),mi=sc.querySelector('.mi');const W=mw.clientWidth,H=mw.clientHeight,ar=M.w/M.h;let w=W,h=w/ar;if(h>H){h=H;w=h*ar}
@@ -136,7 +136,7 @@ function mount(host,opts){
     if(c.type==='comments'){const cm=c.comments||[];sc._k=0;sc._next=()=>{if(sc._k>=cm.length)return false;const m=cm[sc._k];const cs=[C.red,C.cy,C.org,C.bg];
       sc.querySelector('.list').insertAdjacentHTML('beforeend',`<div class="cm"><span class="av" style="background:${cs[sc._k%4]}">${esc((m.n||'م').trim()[0])}</span><div><div class="bb"><b>${esc(m.n||'متابع')}</b><p>${esc(m.t)}</p></div><span class="lk">${+m.l?`👍 ${fmt(m.l)} · `:''}أعجبني · رد</span></div></div>`);
       sc._k++;const l=sc.querySelector('.list');const tot=()=>[...l.children].reduce((a,x)=>a+x.offsetHeight+26,0);while(tot()>l.clientHeight&&l.children.length>1)l.firstElementChild.remove();
-      if(sc._k>=cm.length){const h=sc.querySelector('.hint');h&&h.remove()}return true}}
+      return true}}
     return sc;
   }
   /* input */
@@ -157,7 +157,11 @@ function mount(host,opts){
   const wl=$('.wl');let lt=null;
   wl.addEventListener('pointerdown',e=>{e.stopPropagation();wl.classList.add('hold');lt=setTimeout(()=>{wl.classList.remove('hold');opts.onLogoHold&&opts.onLogoHold()},2000)});
   const lu=()=>{wl.classList.remove('hold');clearTimeout(lt)};wl.addEventListener('pointerup',lu);wl.addEventListener('pointerleave',lu);wl.addEventListener('pointercancel',lu);
-  return {set,close,isOpen:()=>!!open,step,root:st,destroy(){dead=true;ro.disconnect();st.remove()}};
+  /* keyboard / clicker: next = open first card, reveal next comment, next card, then back to the wall */
+  function next(){const cs=cards();if(!cs.length)return;if(!open)return openCard(0);const sc=st.querySelector('.scene');if(!sc||busy)return;
+    const c=cs[open.i];if(c.type==='comments'&&sc._next&&sc._next())return;if(open.i<cs.length-1)step(1);else close()}
+  function prev(){if(!open)return;const sc=st.querySelector('.scene');if(!sc||busy)return;if(open.i>0)step(-1);else close()}
+  return {set,close,next,prev,isOpen:()=>!!open,step,root:st,destroy(){dead=true;ro.disconnect();st.remove()}};
 }
 window.BNWall={mount,MAXC,COLORS,PATTERN:PAT};
 })();
