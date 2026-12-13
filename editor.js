@@ -2,7 +2,6 @@
 (function(){
 'use strict';
 const {CFG,KV,Cloud,fileToImage}=BNCore;
-const CL=window.BNTV_CLOUDINARY||null;
 const $=(s,r=document)=>r.querySelector(s);
 const app=$('#app');
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -60,20 +59,10 @@ function F(label,k,o={}){const v=getK(k);const val=v==null?'':v;
 function getK(k){return k.split('.').reduce((o,x)=>o==null?o:o[x],EP())}
 function setK(k,v){const ks=k.split('.');let o=EP();for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=v}
 function imgF(k){const v=getK(k);return `<div class="img"><div class="th" style="${v?`background-image:url('${v}');border-style:solid`:''}">${v?'':'بلا صورة'}</div><div class="row"><button class="btn sm" data-a="img" data-k="${k}">🖼 ${v?'تغيير':'اختيار'} صورة</button>${v?`<button class="btn sm dn" data-a="imgdel" data-k="${k}">حذف</button>`:''}</div></div>`}
-function vidF(i){const c=EP().cards[i];const v=c.video;
-  if(!CL||!CL.cloud||!CL.preset)return `<p class="hint">🎬 رفع الفيديو غير مُفعّل بعد.</p>`;
-  if(up[c.id])return `<div class="vid"><div class="pg"><i style="width:${Math.round(up[c.id]*100)}%"></i></div><span class="hint">⏳ جارٍ رفع الفيديو… ${Math.round(up[c.id]*100)}%</span></div>`;
-  if(v&&v.src)return `<div class="vid"><video src="${esc(v.src)}" muted playsinline controls preload="metadata"></video><div class="row"><span class="hint">🎬 فيديو ${v.dur?Math.round(v.dur)+' ثانية':''} — يعمل بملء الشاشة بالصوت عند فتح البطاقة</span><button class="btn sm dn" data-a="viddel" data-i="${i}">حذف الفيديو</button></div></div>`;
-  return `<div class="row"><button class="btn sm" data-a="vid" data-i="${i}">🎬 إضافة فيديو</button><span class="hint">MP4 أو MOV، حتى 100 ميغابايت</span></div>`}
-const up={};
-function uploadVideo(file,onProg){return new Promise((res,rej)=>{const fd=new FormData();fd.append('file',file);fd.append('upload_preset',CL.preset);
-  const x=new XMLHttpRequest();x.open('POST',`https://api.cloudinary.com/v1_1/${CL.cloud}/video/upload`);x.upload.onprogress=e=>e.lengthComputable&&onProg(e.loaded/e.total);
-  x.onload=()=>{let r={};try{r=JSON.parse(x.responseText)}catch(e){}if(x.status>=300||!r.secure_url)rej((r.error&&r.error.message)||('HTTP '+x.status));else res(r)};x.onerror=()=>rej('لا يوجد اتصال');x.send(fd)})}
-function pickVideo(){return new Promise(r=>{const i=document.createElement('input');i.type='file';i.accept='video/*';i.onchange=()=>r(i.files[0]||null);i.click()})}
 function swF(k){const v=getK(k)||'red';return `<div class="sw">${SW.map(([id,c,n])=>`<button title="${n}" class="${v===id?'on':''}" style="background:${c}" data-a="sw" data-k="${k}" data-v="${id}"></button>`).join('')}</div>`}
-function summary(c){if(c.type==='news')return (c.video?'🎬 ':'')+(c.title||'خبر بلا عنوان');if(c.type==='number')return (c.title||'رقم')+' — '+(c.value||0);if(c.type==='map')return (c.title||'خريطة')+` (${(c.pins||[]).length} نقاط)`;return (c.post||c.title||'تعليقات')+` (${(c.comments||[]).length})`}
+function summary(c){if(c.type==='news')return c.title||'خبر بلا عنوان';if(c.type==='number')return (c.title||'رقم')+' — '+(c.value||0);if(c.type==='map')return (c.title||'خريطة')+` (${(c.pins||[]).length} نقاط)`;return (c.post||c.title||'تعليقات')+` (${(c.comments||[]).length})`}
 function cardBody(c,i){const p=`cards.${i}`;
-  if(c.type==='news')return `<div class="g2">${F('التصنيف',p+'.tag',{ph:'محلي، رياضة…'})}<label class="f">لون البطاقة${swF(p+'.color')}</label></div>${F('العنوان',p+'.title',{ta:1,rows:2})}${F('التفاصيل (تظهر عند فتح البطاقة — لا تظهر مع الفيديو)',p+'.body',{ta:1,rows:3})}${imgF(p+'.img')}${vidF(i)}`;
+  if(c.type==='news')return `<div class="g2">${F('التصنيف',p+'.tag',{ph:'محلي، رياضة…'})}<label class="f">لون البطاقة${swF(p+'.color')}</label></div>${F('العنوان',p+'.title',{ta:1,rows:2})}${F('التفاصيل (تظهر عند فتح البطاقة)',p+'.body',{ta:1,rows:3})}${imgF(p+'.img')}`;
   if(c.type==='number')return `${F('العنوان',p+'.title',{ta:1,rows:2})}<div class="g4">${F('قبل الرقم',p+'.prefix',{ph:'$'})}${F('الرقم',p+'.value',{num:1})}${F('بعد الرقم',p+'.suffix',{ph:'%'})}${F('خانات عشرية',p+'.decimals',{num:1})}</div>${F('الوحدة / الوصف',p+'.unit',{ph:'طالب وطالبة'})}<div class="g2">${F('رقم للمقارنة (اختياري)',p+'.prev',{num:1})}${F('اسم المقارنة',p+'.prevLabel',{ph:'العام الماضي'})}</div>${F('التصنيف الصغير',p+'.tag')}`;
   if(c.type==='map')return `${F('عنوان الخريطة',p+'.title')}<p class="hint">المس الخريطة لإضافة نقطة، واسحب النقطة لتغيير مكانها — أو اختر مدينة:</p>
     <select data-a2="city" data-i="${i}"><option value="">＋ إضافة مدينة…</option>${M.cities.map(x=>`<option>${x.n}</option>`).join('')}</select>
@@ -144,12 +133,6 @@ app.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!
   if(a==='up'||a==='down'){const i=+b.dataset.i,j=i+(a==='up'?-1:1);[ep.cards[i],ep.cards[j]]=[ep.cards[j],ep.cards[i]];touch();return render()}
   if(a==='del'){if(!await ask('حذف هذه البطاقة؟'))return;ep.cards.splice(+b.dataset.i,1);touch();return render()}
   if(a==='img'){const v=await pickImage();if(v){setK(b.dataset.k,v);touch();render()}return}
-  if(a==='vid'){const c=EP().cards[+b.dataset.i];const f=await pickVideo();if(!f)return;if(f.size>100*1024*1024)return toast('الفيديو أكبر من 100 ميغابايت — اضغطه أو قصّه أولاً',5000);
-    up[c.id]=0.01;render();
-    try{const r=await uploadVideo(f,p=>{up[c.id]=Math.max(.01,p);const e=document.querySelector(`#cd-${c.id} .vid .pg i`);if(e){e.style.width=Math.round(p*100)+'%';e.parentElement.nextElementSibling.textContent='⏳ جارٍ رفع الفيديو… '+Math.round(p*100)+'%'}});
-      c.video={src:r.secure_url,pid:r.public_id,w:r.width,h:r.height,dur:r.duration};delete up[c.id];touch();render();toast('✓ تم رفع الفيديو')}
-    catch(err){delete up[c.id];render();toast('تعذّر رفع الفيديو: '+err,6000)}return}
-  if(a==='viddel'){if(!await ask('حذف الفيديو من هذه البطاقة؟'))return;delete EP().cards[+b.dataset.i].video;touch();return render()}
   if(a==='imgdel'){setK(b.dataset.k,null);touch();return render()}
   if(a==='sw'){setK(b.dataset.k,b.dataset.v);touch();return render()}
   if(a==='pindel'){EP().cards[+b.dataset.i].pins.splice(+b.dataset.j,1);touch();return render()}

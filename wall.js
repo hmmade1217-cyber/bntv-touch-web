@@ -20,10 +20,6 @@ const T={
  8:[[1,5,1,4,'big'],[6,3,1,2],[9,4,1,4],[6,3,3,2],[1,4,5,2],[5,3,5,2],[8,2,5,2],[10,3,5,2]]
 };
 const MAXC=8;
-/* Cloudinary video URLs (derived from the upload's secure_url) */
-const VT={full:'f_mp4,vc_h264,q_auto,w_1920,c_limit',prev:'f_mp4,vc_h264,q_auto:low,w_640,c_limit,du_8,ac_none',poster:'so_1,w_1280,c_limit,f_jpg'};
-const vurl=(src,t,ext)=>/\/upload\//.test(src||'')?src.replace('/upload/','/upload/'+VT[t]+'/').replace(/\.[a-z0-9]+(\?.*)?$/i,'.'+ext):src;
-const vsrc=v=>v&&(v.src||v.url)||'';
 const PAT=(()=>{const cols=[C.red,C.cy,C.cr,C.org,C.bg];const q=['M0 0h100v100A100 100 0 0 1 0 0z','M100 0H0v100A100 100 0 0 0 100 0z','M0 100V0h100A100 100 0 0 0 0 100z','M100 100V0H0a100 100 0 0 0 100 100z'];
  let g='',k=0;for(let y=0;y<3;y++)for(let x=0;x<2;x++){g+=`<g transform="translate(${x*100} ${y*100})"><rect width="100" height="100" fill="${cols[(k+3)%5]}"/><path d="${q[(k*3)%4]}" fill="${cols[k%5]}"/></g>`;k++}
  return `<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${g}</svg>`})();
@@ -38,7 +34,6 @@ function tileHTML(c,i,s,num){
   const style=`grid-column:${s[0]}/span ${s[1]};grid-row:${s[2]}/span ${s[3]};--d:${num}`;
   const big=s[4]==='big'?'big arch':'';
   if(c.type==='news'){const k=col(c.color),dark=k===C.cr;
-    if(c.video&&vsrc(c.video)){const s0=vsrc(c.video);return `<div class="tile ${big}" data-i="${i}" style="${style}"><video class="bgvid" muted loop playsinline autoplay preload="auto" poster="${esc(c.img||vurl(s0,'poster','jpg'))}" src="${esc(vurl(s0,'prev','mp4'))}" data-fb="${esc(s0)}"></video><div class="shade"></div><span class="vbadge">▶</span><div class="tx">${c.tag?`<span class="tag" style="--c:${k};${dark?'color:#2B111B':''}">${esc(c.tag)}</span>`:''}<h3>${esc(c.title)}</h3></div></div>`}
     if(c.img)return `<div class="tile ${big}" data-i="${i}" style="${style}"><div class="bgimg" style="background-image:url('${c.img}')"></div><div class="shade"></div><div class="tx">${c.tag?`<span class="tag" style="--c:${k};${dark?'color:#2B111B':''}">${esc(c.tag)}</span>`:''}<h3>${esc(c.title)}</h3></div></div>`;
     return `<div class="tile solid ${big}" data-i="${i}" style="${style};--c:${k}"><div class="tx">${c.tag?`<span class="tag" style="--c:${dark?C.red:C.bg}">${esc(c.tag)}</span>`:''}<h3 ${dark?'style="color:#2B111B"':''}>${esc(c.title)}</h3></div></div>`}
   if(c.type==='number')return `<div class="tile solid t-number ${big}" data-i="${i}" style="${style};--c:${C.red}"><div class="val">؟</div><div class="tx"><span class="tag" style="--c:${C.bg}">${esc(c.tag||'الرقم')}</span><h3>${esc(c.title)}</h3></div></div>`;
@@ -65,7 +60,7 @@ function mount(host,opts){
     const e=st.querySelector('.empty');e&&e.remove();$('.wl').style.display='';
     const tpl=T[cs.length];let i=0,html='',n=0;
     for(const s of tpl){if(s[4]==='P'){html+=`<div class="tile pat" style="grid-column:${s[0]}/span ${s[1]};grid-row:${s[2]}/span ${s[3]};--d:${n}">${PAT}</div>`}else{html+=tileHTML(cs[i],i,s,n);i++}n++}
-    w.innerHTML=html;w.querySelectorAll('.bgvid').forEach(fb);requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('in')));
+    w.innerHTML=html;requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('in')));
   }
   function setSide(sd){st.classList.toggle('side-left',sd==='left');st.classList.toggle('side-right',sd!=='left')}
   function set(e){if(open){pending=e;return}ep=e||{cards:[]};setSide(ep.side||opts.side);renderWall()}
@@ -80,11 +75,8 @@ function mount(host,opts){
     st.appendChild(fx);fx.offsetWidth;fx.style.transition='';requestAnimationFrame(()=>{fx.style.transform='none'});
     open={i,fx};setTimeout(()=>{if(open&&open.fx===fx)showScene(i)},520);
   }
-  function fb(v){v.addEventListener('error',()=>{const f=v.dataset.fb;if(f&&v.src!==f){v.src=f;v.load();v.play&&v.play().catch(()=>{})}},{once:true})}
-  function pauseTiles(p){st.querySelectorAll('.bgvid').forEach(v=>{if(p)v.pause();else v.play().catch(()=>{})})}
-  function stopScene(sc){if(!sc)return;sc.querySelectorAll('video').forEach(v=>{try{v.pause();v.removeAttribute('src');v.load()}catch(e){}})}
   function close(){
-    if(!open)return false;const {i,fx}=open;open=null;const sc=st.querySelector('.scene');sc&&sc.classList.remove('on');stopScene(sc);setTimeout(()=>pauseTiles(false),900);
+    if(!open)return false;const {i,fx}=open;open=null;const sc=st.querySelector('.scene');sc&&sc.classList.remove('on');
     const tile=st.querySelector(`.tile[data-i="${i}"]`);
     setTimeout(()=>{sc&&sc.remove();if(tile){fx.style.transform=tf(rect(tile));setTimeout(()=>fx.style.opacity=0,450)}else fx.style.opacity=0;
       setTimeout(()=>{fx.remove();if(pending){const p=pending;pending=null;set(p)}},720)},250);
@@ -95,7 +87,7 @@ function mount(host,opts){
   const EASE='cubic-bezier(.7,0,.3,1)';
   function step(d){
     if(!open||busy)return;const n=open.i+d,cs=cards();if(n<0||n>=cs.length)return;
-    busy=true;const o=open,old=st.querySelector('.scene');stopScene(old);const kind=['arch','grid','push'][trN++%3];const dir=d>0?1:-1;
+    busy=true;const o=open,old=st.querySelector('.scene'),kind=['arch','grid','push'][trN++%3];const dir=d>0?1:-1;
     const swap=()=>{if(open!==o){busy=false;return null}old&&old.remove();o.i=n;o.fx.style.background=bgOf(cs[n]);return showScene(n,true)};
     const done=()=>{busy=false};
     if(kind==='push'){
@@ -120,11 +112,7 @@ function mount(host,opts){
     return `<div class="ctl"><button class="cb x" data-a="close">✕</button><button class="cb" data-a="prev" ${i===0?'style="opacity:.3"':''}>›</button><div class="cnt">${i+1} / ${n}</div><button class="cb" data-a="next" ${i===n-1?'style="opacity:.3"':''}>‹</button></div><div class="slogo"></div>`}
   function showScene(i,instant){
     const c=cards()[i];const sc=document.createElement('div');sc.className='scene s-'+(c.type==='comments'?'com':c.type);
-    if(c.type==='news'&&c.video&&vsrc(c.video)){const k=col(c.color),dark=k===C.cr;const s0=vsrc(c.video);sc.classList.add('s-video');
-      sc.innerHTML=`<video class="fvid" playsinline preload="auto" poster="${esc(c.img||vurl(s0,'poster','jpg'))}" src="${esc(vurl(s0,'full','mp4'))}" data-fb="${esc(s0)}"></video>
-        <div class="vstrap">${c.tag?`<span class="tag" style="--c:${k};${dark?'color:#2B111B':''}">${esc(c.tag)}</span>`:''}<h2>${esc(c.title)}</h2></div><div class="vbar"><i></i></div>`;
-      sc._video=true}
-    else if(c.type==='news'){const k=col(c.color),dark=k===C.cr;
+    if(c.type==='news'){const k=col(c.color),dark=k===C.cr;
       sc.innerHTML=`<div class="arcline"></div>${c.img?`<div class="im"><div style="background-image:url('${c.img}')"></div></div>`:`<div class="im" style="background:${k}">${PAT.replace('<svg','<svg style="position:absolute;inset:0;width:100%;height:100%"')}</div>`}
         <div class="txt"><div class="rule"></div>${c.tag?`<span class="tag" style="--c:${k};${dark?'color:#2B111B':''}">${esc(c.tag)}</span>`:''}<h1 style="${(c.title||'').length>70?'font-size:66px':''}">${esc(c.title)}</h1>${c.body?`<p>${esc(c.body)}</p>`:''}</div>`}
     if(c.type==='number'){
@@ -140,12 +128,6 @@ function mount(host,opts){
       sc.innerHTML=`<div class="post">${c.img?`<div class="pi" style="background-image:url('${c.img}')"></div>`:`<div class="pi" style="position:relative;background:${C.red}">${PAT.replace('<svg','<svg style="position:absolute;inset:0;width:100%;height:100%"')}</div>`}<div class="pt"><div class="pg"><i></i>${esc(c.page||'تلفزيون بنغازي')}</div><h2>${esc(c.post||'')}</h2></div></div><div class="lh">${esc(c.title)}</div><div class="list"></div>`}
     sc.innerHTML+=ctl(i);if(instant){sc.style.transition='none';sc.classList.add('on')}st.appendChild(sc);if(!instant)requestAnimationFrame(()=>sc.classList.add('on'));
     if(sc._count)sc._count();
-    if(sc._video){const v=sc.querySelector('.fvid'),bar=sc.querySelector('.vbar i');fb(v);
-      const go=()=>{const p=v.play();p&&p.catch(()=>{v.muted=true;v.play().catch(()=>{})})};setTimeout(go,instant?150:250);
-      v.addEventListener('timeupdate',()=>{if(v.duration)bar.style.transform=`scaleX(${v.currentTime/v.duration})`});
-      v.addEventListener('ended',()=>sc.classList.add('vend'));
-      sc._toggle=()=>{if(v.ended){return false}if(v.paused){v.play().catch(()=>{});sc.classList.remove('vpause')}else{v.pause();sc.classList.add('vpause')}return true}}
-    pauseTiles(true);
     if(c.type==='map'){const M=window.LIBYA_MAP,mw=sc.querySelector('.mw'),mi=sc.querySelector('.mi');const W=mw.clientWidth,H=mw.clientHeight,ar=M.w/M.h;let w=W,h=w/ar;if(h>H){h=H;w=h*ar}
       Object.assign(mi.style,{width:w+'px',height:h+'px',left:(W-w)/2+'px',top:(H-h)/2+'px'});
       sc._zoom=j=>{if(j==null){mi.style.transform='';mi.style.setProperty('--is',1);sc.querySelector('.mcard').innerHTML='';return}
@@ -170,7 +152,6 @@ function mount(host,opts){
     const sc=st.querySelector('.scene');if(!sc)return;const c=cards()[open.i];
     if(c.type==='map'&&sc._zoom){const p=e.target.closest('.mpin');const j=p?+p.dataset.p:null;sc._sel=(sc._sel===j)?null:j;sc._zoom(sc._sel);return}
     if(c.type==='comments'&&sc._next){sc._next();return}
-    if(sc._toggle){sc._toggle();return}
   });
   /* long-press on the logo (wall) -> opts.onLogoHold */
   const wl=$('.wl');let lt=null;
@@ -178,10 +159,9 @@ function mount(host,opts){
   const lu=()=>{wl.classList.remove('hold');clearTimeout(lt)};wl.addEventListener('pointerup',lu);wl.addEventListener('pointerleave',lu);wl.addEventListener('pointercancel',lu);
   /* keyboard / clicker: next = open first card, reveal next comment, next card, then back to the wall */
   function next(){const cs=cards();if(!cs.length)return;if(!open)return openCard(0);const sc=st.querySelector('.scene');if(!sc||busy)return;
-    const c=cs[open.i];if(c.type==='comments'&&sc._next&&sc._next())return;if(sc._toggle&&sc._toggle())return;if(open.i<cs.length-1)step(1);else close()}
+    const c=cs[open.i];if(c.type==='comments'&&sc._next&&sc._next())return;if(open.i<cs.length-1)step(1);else close()}
   function prev(){if(!open)return;const sc=st.querySelector('.scene');if(!sc||busy)return;if(open.i>0)step(-1);else close()}
-  function advance(){if(!open)return next();const sc=st.querySelector('.scene');if(!sc||busy)return;if(open.i<cards().length-1)step(1);else close()}
-  return {set,close,next,prev,advance,isOpen:()=>!!open,step,root:st,destroy(){dead=true;ro.disconnect();st.remove()}};
+  return {set,close,next,prev,isOpen:()=>!!open,step,root:st,destroy(){dead=true;ro.disconnect();st.remove()}};
 }
 window.BNWall={mount,MAXC,COLORS,PATTERN:PAT};
 })();

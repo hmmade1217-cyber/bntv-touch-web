@@ -9,6 +9,3 @@ window.BNTV_FIREBASE = {
   appId: "1:563018637907:web:dfcff1e7a634e3c50e9ca6",
   teamEmail: "team@bntvly.com"
 };
-
-/* رفع الفيديو — Cloudinary (اسم الحساب + Upload preset غير موقّع) */
-window.BNTV_CLOUDINARY = { cloud: "", preset: "" };
