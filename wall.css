@@ -184,3 +184,15 @@ LAYOUT: fixed 1920×1080 stage scaled to the screen; controls on the presenter's
 
 .tile{contain:layout paint}
 .scene{will-change:opacity}
+
+/* video */
+.tile .bgvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111}
+.vbadge{position:absolute;top:22px;left:24px;width:58px;height:70px;border-radius:29px 29px 8px 8px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:24px;z-index:2}
+.s-video{background:#000}
+.s-video .fvid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.vstrap{position:absolute;bottom:70px;max-width:1150px;display:flex;flex-direction:column;align-items:flex-start;gap:14px;animation:up .6s .3s both;transition:opacity .6s}
+.side-right .vstrap{right:200px}.side-left .vstrap{left:200px}
+.vstrap h2{font-weight:700;font-size:54px;line-height:1.3;background:var(--bg);padding:14px 30px 18px;border-radius:0 0 18px 18px;border-top:6px solid var(--red)}
+.vbar{position:absolute;left:0;right:0;bottom:0;height:8px;background:rgba(255,255,255,.15)}
+.vbar i{position:absolute;inset:0;background:var(--red);transform:scaleX(0);transform-origin:right;transition:transform .25s linear}
+.s-video.vpause::after{content:"❚❚";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:180px;height:210px;border-radius:90px 90px 20px 20px;background:rgba(43,17,27,.8);color:#fff;display:grid;place-items:center;font-size:64px;letter-spacing:-8px}

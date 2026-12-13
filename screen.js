@@ -36,7 +36,8 @@ function onBack(){if($('#status').classList.contains('on'))return $('#status').c
 try{const A=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(A&&A.addListener)A.addListener('backButton',onBack)}catch(e){}
 /* keyboard & presentation clickers: Space / PageDown / → in RTL = next ; Shift+Space / PageUp = previous ; Esc = back to wall */
 document.addEventListener('keydown',e=>{if($('#status').classList.contains('on'))return;const k=e.key;
-  if(k===' '||k==='Spacebar'||k==='PageDown'||k==='ArrowLeft'||k==='ArrowDown'||k==='Enter'){e.preventDefault();if(e.shiftKey)wall.prev();else wall.next();return}
+  if(k===' '||k==='Spacebar'||k==='Enter'){e.preventDefault();if(e.shiftKey)wall.prev();else wall.next();return}
+  if(k==='PageDown'||k==='ArrowLeft'||k==='ArrowDown'){e.preventDefault();wall.advance();return}
   if(k==='PageUp'||k==='ArrowRight'||k==='ArrowUp'||k==='Backspace'){e.preventDefault();wall.prev();return}
   if(k==='Escape'){e.preventDefault();wall.close()}});
 })();
